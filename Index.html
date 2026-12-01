@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Die Bruch-Inseln</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: fröhliches Übungsspiel für Klasse 6, klar und ruhig beim Rechnen
+   IDEA: eine Seekarte mit Inseln, ein Boot segelt frei von Insel zu Insel
+   PICTURE: die Karte selbst füllt den Bildschirm; Aufgaben als Karte auf Papier
+   COLOUR and TYPE: Meerblau, Sandgelb, Palmengrün, Akzent Sternengelb; Fredoka + Andika
+   LAYOUT: Vollbild ohne Scrollen (iPad quer), Aufgaben links, Ziffernblock rechts */
+:root{color-scheme:light;--sea:#1479b8;--sea2:#5cc3ea;--sand:#f7dc9a;--palm:#2f9e57;--ink:#14212b;--star:#ffcc29;--red:#d93a2f;--green:#1f9d55;--paper:#fffdf7}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--sea);color:var(--ink);font:17px/1.45 Andika,system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+.hidden{display:none!important}
+h1,h2,h3,.fd{font-family:Fredoka,Andika,sans-serif}
+/* Karte */
+#map{position:fixed;inset:0}
+#map svg.sea{position:absolute;inset:0;width:100%;height:100%}
+.top{position:absolute;top:10px;left:12px;right:12px;display:flex;gap:10px;align-items:center;z-index:5;flex-wrap:wrap}
+.pill{background:rgba(255,255,255,.94);border:2px solid var(--ink);border-radius:999px;padding:6px 14px;font-family:Fredoka;font-weight:600;font-size:18px;display:flex;align-items:center;gap:6px;box-shadow:0 3px 0 rgba(0,0,0,.18);min-height:44px}
+.pill.title{font-size:22px;font-weight:700}
+.pill.btn:active{transform:translateY(2px);box-shadow:none}
+.sp{flex:1}
+.isl{cursor:pointer}
+.isl .lbl{font-family:Fredoka;font-weight:600;font-size:17px}
+.isl:active .body{transform:scale(.97)}
+#boat{transition:transform 1s ease-in-out;pointer-events:none}
+/* Modal */
+.ov{position:fixed;inset:0;background:rgba(10,30,45,.55);display:flex;align-items:center;justify-content:center;z-index:20;padding:14px}
+.card{background:var(--paper);border:2.5px solid var(--ink);border-radius:22px;padding:20px 22px;max-width:640px;width:100%;max-height:94vh;overflow:auto;box-shadow:0 8px 0 rgba(0,0,0,.25);position:relative}
+.card h2{margin:0 0 4px;font-size:28px;line-height:1.1}
+.card .sub{color:#4a5964;margin-bottom:12px}
+.x{position:absolute;top:10px;right:12px;width:44px;height:44px;border-radius:50%;border:2px solid var(--ink);font-size:22px;font-weight:700;background:#fff}
+.merk{background:#fff6cf;border:2px solid var(--ink);border-radius:12px;padding:8px 12px;margin:10px 0 14px;font-size:15.5px}
+.levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.lv{border:2.5px solid var(--ink);border-radius:16px;padding:12px 8px;text-align:center;box-shadow:0 4px 0 rgba(0,0,0,.2);min-height:120px}
+.lv:active{transform:translateY(3px);box-shadow:none}
+.lv .n{font-family:Fredoka;font-weight:700;font-size:20px}
+.lv .st{font-size:26px;letter-spacing:2px;margin-top:6px}
+.lv.l{background:#dff3e2}.lv.n2{background:#dde9fa}.lv.s{background:#fde3df}
+.stOn{color:#f2b600;text-shadow:0 1px 0 #8a6a00}.stOff{color:#c9cfd4}
+.bigbtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:8px 20px;border:2.5px solid var(--ink);border-radius:14px;background:var(--star);font-family:Fredoka;font-weight:600;font-size:19px;box-shadow:0 4px 0 rgba(0,0,0,.22)}
+.bigbtn.sec{background:#fff}
+.bigbtn:active{transform:translateY(3px);box-shadow:none}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+/* Aufgaben */
+#game{position:fixed;inset:0;background:linear-gradient(#bfe8f7,#e9f7fc);display:grid;grid-template-rows:auto 1fr;z-index:10}
+.gbar{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--sea);color:#fff;flex-wrap:wrap}
+.gbar .pill{color:var(--ink)}
+.dots{display:flex;gap:6px}
+.dot{width:16px;height:16px;border-radius:50%;border:2px solid #fff;background:rgba(255,255,255,.25)}
+.dot.ok{background:var(--star)}.dot.cur{box-shadow:0 0 0 3px rgba(255,255,255,.6)}
+.streak{font-family:Fredoka;font-weight:600}
+.gmain{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;padding:14px;min-height:0}
+.task{display:flex;flex-direction:column;background:var(--paper);border:2.5px solid var(--ink);border-radius:22px;padding:18px 22px;overflow:auto;position:relative;box-shadow:0 6px 0 rgba(0,0,0,.15)}
+.inner{margin:auto 0;width:100%}
+.tq{font-size:26px;line-height:1.5;margin-bottom:12px}
+.tq b{font-weight:700}
+.tp{font-size:26px}
+.ans{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0;font-size:28px}
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 3px;line-height:1.08;font-size:.95em}
+.fr>span:first-child{border-bottom:2px solid currentColor;padding:0 3px}
+.mx{display:inline-flex;align-items:center;vertical-align:middle}.mx>b{font-size:1.18em;margin-right:1px}
+.slot{display:inline-flex;align-items:center;justify-content:center;min-width:74px;height:62px;padding:0 6px;border:2.5px dashed #7d8b96;border-radius:10px;background:#fff;font-family:Fredoka;font-weight:600;font-size:32px;cursor:pointer;vertical-align:middle}
+.slot.sel{border:3px solid var(--sea);background:#eaf6fd;box-shadow:0 0 0 3px rgba(20,121,184,.2)}
+.slot.bad{border-color:var(--red);background:#fdecea}
+.frs{display:inline-flex;flex-direction:column;align-items:center;gap:5px;vertical-align:middle}
+.frs i{display:block;width:92px;height:3px;background:var(--ink);border-radius:2px}
+.mxs{display:inline-flex;align-items:center;gap:6px;vertical-align:middle}
+.mxs>.slot{height:76px;min-width:70px;font-size:36px}
+.chain{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-family:Fredoka;font-weight:600;font-size:32px;margin:14px 0}
+.arr{display:inline-flex;flex-direction:column;align-items:center;gap:2px}
+.arr::after{content:"";width:64px;height:3px;background:var(--ink);position:relative;clip-path:none}
+.arr .opb{display:inline-flex;align-items:center;gap:2px;border:2.5px solid;border-radius:9px;padding:2px 5px;font-size:22px;background:#fff}
+.opb.y{border-color:#e0b000;background:#fff6cc}.opb.r{border-color:var(--red)}
+.opb .slot{min-width:54px;height:50px;font-size:26px}
+.op{display:inline-block;border:2px solid;border-radius:6px;padding:0 5px;font-size:.85em;line-height:1.3}
+.op.y{border-color:#e0b000;background:#fff6cc}.op.r{border-color:var(--red)}
+.choices{display:flex;gap:12px;flex-wrap:wrap;margin:16px 0}
+.ch{min-width:140px;min-height:76px;padding:8px 22px;border:2.5px solid var(--ink);border-radius:16px;background:#fff;font-family:Fredoka;font-weight:600;font-size:25px;box-shadow:0 4px 0 rgba(0,0,0,.2)}
+.ch.sym{font-size:44px;min-width:110px}
+.ch:active{transform:translateY(3px);box-shadow:none}
+.ch.bad{background:#fdecea;border-color:var(--red)}.ch.good{background:#dff3e2;border-color:var(--green)}
+.fig{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.cg{display:inline-grid;gap:0;border:2.5px solid var(--ink)}
+.cg button{width:52px;height:52px;border:1.5px solid var(--ink);background:#fff}
+.cg button.on{background:#ff8a65}
+.cnt{font-size:16px;color:#4a5964;margin-top:6px}
+.tiles{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0;min-height:76px}
+.tile{min-width:76px;min-height:72px;border:2.5px solid var(--ink);border-radius:14px;background:#fff;font-size:24px;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 4px 0 rgba(0,0,0,.18)}
+.tile.used{visibility:hidden}
+.slotrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;min-height:80px;padding:8px;border:2.5px dashed #7d8b96;border-radius:14px;background:#fff}
+.slotrow .lt{font-family:Fredoka;font-size:26px;color:#7d8b96}
+.nlwrap{overflow-x:auto;margin:6px 0}
+.nlwrap svg{display:block}
+.tick{cursor:pointer}
+.check{margin-top:10px}
+.fb{margin-top:12px;border-radius:14px;padding:10px 14px;font-size:20px;border:2.5px solid}
+.fb.hint{background:#fff6cf;border-color:#e0b000}
+.fb.sol{background:#fdecea;border-color:var(--red)}
+.fb.ok{background:#dff3e2;border-color:var(--green);font-family:Fredoka;font-weight:600;font-size:20px}
+.fb .lbl{font-family:Fredoka;font-weight:700}
+.shake{animation:sh .35s}
+@keyframes sh{25%{transform:translateX(-8px)}50%{transform:translateX(8px)}75%{transform:translateX(-4px)}}
+/* Ziffernblock */
+.pad{background:var(--paper);border:2.5px solid var(--ink);border-radius:22px;padding:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:9px;align-content:start;box-shadow:0 6px 0 rgba(0,0,0,.15)}
+.pad button{min-height:64px;border:2.5px solid var(--ink);border-radius:14px;background:#fff;font-family:Fredoka;font-weight:600;font-size:28px;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.pad button:active{transform:translateY(2px);box-shadow:none}
+.pad .ok{grid-column:span 3;background:var(--star);font-size:24px}
+.pad .nx{font-size:20px;background:#eaf6fd}
+.pad .del{font-size:22px;background:#fdecea}
+.pad.off{opacity:.35;pointer-events:none}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 20px;border-radius:14px;font-family:Fredoka;font-weight:600;font-size:19px;z-index:40;box-shadow:0 6px 18px rgba(0,0,0,.3);text-align:center;max-width:90vw}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.bd{border:2px solid var(--ink);border-radius:14px;padding:10px;text-align:center;background:#fff;font-size:14px}
+.bd .ic{font-size:30px;line-height:1.2;font-family:Fredoka;font-weight:700}
+.bd.no{opacity:.35;filter:grayscale(1)}
+.bd b{display:block;font-family:Fredoka;font-weight:600;font-size:15.5px}
+.code{font-family:Fredoka;font-weight:700;font-size:30px;letter-spacing:3px;text-align:center;background:#fff;border:2.5px solid var(--ink);border-radius:14px;padding:10px;margin:8px 0;user-select:all;-webkit-user-select:all}
+input.tx{width:100%;font:600 22px Fredoka;letter-spacing:2px;text-transform:uppercase;padding:10px 12px;border:2.5px solid var(--ink);border-radius:12px;min-height:50px}
+.lklist{display:grid;gap:8px;margin-top:8px}
+.lkrow{display:flex;align-items:center;justify-content:space-between;gap:10px;border:2px solid var(--ink);border-radius:12px;padding:8px 12px;background:#fff;min-height:52px}
+.sw{width:64px;height:36px;border-radius:999px;background:var(--green);position:relative;border:2px solid var(--ink)}
+.sw::after{content:"";position:absolute;top:3px;left:31px;width:26px;height:26px;border-radius:50%;background:#fff;border:2px solid var(--ink);transition:left .15s}
+.sw.off{background:#c9cfd4}.sw.off::after{left:3px}
+.res .bigstars{font-size:64px;letter-spacing:6px;text-align:center;margin:6px 0}
+@media (max-width:820px), (orientation:portrait){
+ .gmain{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}
+ .pad{grid-template-columns:repeat(6,1fr)}
+ .pad button{min-height:54px;font-size:24px}
+ .pad .ok{grid-column:span 6}
+}
+@media (prefers-reduced-motion:reduce){#boat{transition:none}.shake{animation:none}}
+</style>
+</head>
+<body>
+<div id="map">
+ <svg class="sea" id="seasvg" viewBox="0 0 1000 640" preserveAspectRatio="xMidYMid meet"></svg>
+ <div class="top">
+  <div class="pill title">Die Bruch-Inseln</div>
+  <div class="pill" id="starsTotal">★ 0 / 72</div>
+  <div class="pill" id="streakPill">Serie: 0</div>
+  <div class="sp"></div>
+  <button class="pill btn" id="bBadges">Abzeichen</button>
+  <button class="pill btn" id="bCode">Fortschrittscode</button>
+  <button class="pill btn" id="bLk" aria-label="Lehrkraft">Lehrkraft</button>
+ </div>
+</div>
+
+<div id="game" class="hidden">
+ <div class="gbar">
+  <button class="pill btn" id="bBack">◀ Karte</button>
+  <div class="fd" style="font-size:20px;font-weight:600" id="gTitle"></div>
+  <div class="sp"></div>
+  <div class="dots" id="dots"></div>
+  <div class="pill streak" id="gStreak">Serie: 0</div>
+ </div>
+ <div class="gmain">
+  <div class="task" id="task">
+   <div class="inner"><div class="tq" id="tq"></div>
+   <div class="tp" id="tp"></div>
+   <div id="fb"></div></div>
+  </div>
+  <div class="pad" id="pad">
+   <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+   <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+   <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+   <button data-k="del" class="del">⌫</button><button data-k="0">0</button><button data-k="nx" class="nx">Feld ▶</button>
+   <button data-k="ok" class="ok">Prüfen ✓</button>
+  </div>
+ </div>
+</div>
+
+<div id="modal" class="ov hidden"><div class="card" id="mcard"></div></div>
+<div id="toast" class="toast hidden"></div>
+
+<script>
+{
+/* ================= Hilfen ================= */
+const $ = s => document.querySelector(s);
+const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const fr = (n, d) => `<span class="fr"><span>${n}</span><span>${d}</span></span>`;
+const mx = (w, n, d) => `<span class="mx"><b>${w}</b>${fr(n, d)}</span>`;
+const nice = (n, d) => n % d === 0 ? `${n / d}` : (n > d ? mx(Math.floor(n / d), n % d, d) : fr(n, d));
+const oY = t => `<span class="op y">${t}</span>`, oR = t => `<span class="op r">${t}</span>`;
+const S = id => `<span class="slot" data-id="${id}"></span>`;
+const FS = (a = 'n', b = 'd') => `<span class="frs">${S(a)}<i></i>${S(b)}</span>`;
+const MS = () => `<span class="mxs">${S('w')}${FS('n', 'd')}</span>`;
+const divs = (a, lo = 2, hi = 12) => { const r = []; for (let d = lo; d <= hi; d++) if (a % d === 0) r.push(d); return r; };
+const int = s => (s === undefined || s === '') ? NaN : parseInt(s, 10);
+const store = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+                set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+
+/* ================= Antwort-Bausteine ================= */
+const pNum = (html, val, hint, sol, post = '') => ({ kind: 'input', html: html + `<div class="ans">${S('x')} ${post}</div>`,
+  check: v => int(v.x) === val, ans: { x: String(val) }, hint, sol });
+const pFrac = (html, n, d, hint, sol, exact = false) => ({ kind: 'input', html: html + `<div class="ans">${FS()}</div>`,
+  check: v => { const a = int(v.n), b = int(v.d); if (!(b > 0) || isNaN(a)) return false; return exact ? (a === n && b === d) : a * d === b * n; },
+  ans: { n: String(n), d: String(d) }, hint, sol });
+const pMixed = (html, N, D, hint, sol) => ({ kind: 'input', html: html + `<div class="ans">${MS()}</div>`,
+  check: v => { const w = int(v.w), a = int(v.n), b = int(v.d); if (isNaN(w) || isNaN(a) || !(b > 0) || a <= 0 || a >= b) return false; return (w * b + a) * D === N * b; },
+  ans: { w: String(Math.floor(N / D)), n: String(N % D), d: String(D) }, hint, sol });
+const pChoice = (html, opts, correct, hint, sol, sym = false) => ({ kind: 'choice', html, opts, correct, sym, check: i => i === correct, ans: correct, hint, sol });
+const T = (text, ...phases) => ({ text, phases });
+
+/* ================= Figuren ================= */
+function circ(n, k, r = 62) {
+  let s = `<svg width="${2 * r + 6}" height="${2 * r + 6}" viewBox="${-r - 3} ${-r - 3} ${2 * r + 6} ${2 * r + 6}">`;
+  if (n === 1) return s + `<circle r="${r}" fill="${k ? '#ff8a65' : '#fff'}" stroke="#14212b" stroke-width="2.5"/></svg>`;
+  for (let i = 0; i < n; i++) {
+    const a1 = -Math.PI / 2 + 2 * Math.PI * i / n, a2 = a1 + 2 * Math.PI / n;
+    s += `<path d="M0 0L${(r * Math.cos(a1)).toFixed(1)} ${(r * Math.sin(a1)).toFixed(1)}A${r} ${r} 0 0 1 ${(r * Math.cos(a2)).toFixed(1)} ${(r * Math.sin(a2)).toFixed(1)}Z" fill="${i < k ? '#ff8a65' : '#fff'}" stroke="#14212b" stroke-width="2.5"/>`;
+  }
+  return s + '</svg>';
+}
+function grid(rows, cols, on, c = 40) {
+  const set = new Set(on);
+  let s = `<svg width="${cols * c + 6}" height="${rows * c + 6}" viewBox="-3 -3 ${cols * c + 6} ${rows * c + 6}">`;
+  for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) {
+    const i = r * cols + k;
+    s += `<rect x="${k * c}" y="${r * c}" width="${c}" height="${c}" fill="${set.has(i) ? '#ff8a65' : '#fff'}" stroke="#14212b" stroke-width="2.2"/>`;
+  }
+  return s + '</svg>';
+}
+const randSet = (n, k) => shuffle([...Array(n).keys()]).slice(0, k);
+
+function numberline(max, d, opt = {}) {
+  const W = Math.min(760, 260 * max + 80), x0 = 30, L = W - 60, n = max * d;
+  let s = `<svg width="${W}" height="${opt.tap ? 110 : 100}" viewBox="0 0 ${W} ${opt.tap ? 110 : 100}">`;
+  s += `<line x1="${x0}" y1="50" x2="${x0 + L}" y2="50" stroke="#14212b" stroke-width="3"/>`;
+  for (let k = 0; k <= n; k++) {
+    const x = x0 + k * L / n, w = k % d === 0;
+    s += `<line x1="${x}" y1="${w ? 36 : 41}" x2="${x}" y2="${w ? 64 : 59}" stroke="#14212b" stroke-width="${w ? 3.2 : 2}"/>`;
+    if (w) s += `<text x="${x}" y="90" font-family="Fredoka" font-weight="600" font-size="22" text-anchor="middle">${k / d}</text>`;
+    if (opt.tap && !w) s += `<g class="tick" data-k="${k}"><rect x="${x - L / n / 2}" y="20" width="${L / n}" height="60" fill="transparent"/><circle class="tc" cx="${x}" cy="50" r="9" fill="#fff" stroke="#1479b8" stroke-width="2.5"/></g>`;
+  }
+  if (opt.arrow !== undefined) {
+    const x = x0 + opt.arrow * L / n;
+    s += `<line x1="${x}" y1="4" x2="${x}" y2="34" stroke="#d93a2f" stroke-width="4"/><path d="M${x - 8} 24L${x} 36L${x + 8} 24" fill="none" stroke="#d93a2f" stroke-width="4"/>`;
+  }
+  return `<div class="nlwrap">${s}</svg></div>`;
+}
+
+/* ================= Eigene Interaktionen ================= */
+function pColor(html, rows, cols, target, hint, sol) {
+  return { kind: 'custom', html: html + `<div class="cg" style="grid-template-columns:repeat(${cols},52px)">${'<button></button>'.repeat(rows * cols)}</div><div class="cnt">Gefärbt: <b class="cc">0</b> Kästchen</div>`,
+    mount(root) { root.querySelectorAll('.cg button').forEach(b => b.onclick = () => { b.classList.toggle('on'); root.querySelector('.cc').textContent = root.querySelectorAll('.cg .on').length; }); },
+    read(root) { return root.querySelectorAll('.cg .on').length; }, check: c => c === target, ans: target, hint, sol };
+}
+function pTap(html, max, d, k, hint, sol) {
+  return { kind: 'custom', html: html + numberline(max, d, { tap: true }),
+    mount(root) { root.querySelectorAll('.tick').forEach(g => g.onclick = () => { root.querySelectorAll('.tick').forEach(x => { x.classList.remove('on'); x.querySelector('.tc').setAttribute('fill', '#fff'); }); g.classList.add('on'); g.querySelector('.tc').setAttribute('fill', '#ff8a65'); }); },
+    read(root) { const g = root.querySelector('.tick.on'); return g ? +g.dataset.k : -1; }, check: v => v === k, ans: k, hint, sol };
+}
+function pOrder(html, items, hint, sol) { // items: [{h:html, v:value}] – kleinste zuerst
+  const order = items.map((x, i) => i).sort((a, b) => items[a].v - items[b].v);
+  const sh = shuffle(items.map((x, i) => i));
+  return { kind: 'custom', html: html + `<div class="tiles">${sh.map(i => `<button class="tile" data-i="${i}">${items[i].h}</button>`).join('')}</div><div class="slotrow"><span class="lt">kleinster →</span></div><div class="row" style="justify-content:flex-start"><button class="bigbtn sec rs">↺ Neu sortieren</button></div>`,
+    mount(root) {
+      const row = root.querySelector('.slotrow'); root._seq = [];
+      root.querySelectorAll('.tile').forEach(t => t.onclick = () => { if (t.classList.contains('used')) return; t.classList.add('used'); root._seq.push(+t.dataset.i);
+        if (root._seq.length > 1) row.insertAdjacentHTML('beforeend', '<span class="lt">&lt;</span>');
+        row.insertAdjacentHTML('beforeend', `<span class="tile">${items[+t.dataset.i].h}</span>`); });
+      root.querySelector('.rs').onclick = () => { root._seq = []; row.innerHTML = '<span class="lt">kleinster →</span>'; root.querySelectorAll('.tile.used').forEach(t => t.classList.remove('used')); };
+    },
+    read(root) { return root._seq.join(','); }, check: v => v === order.join(','), ans: order.join(','), hint, sol };
+}
+
+/* ================= Rechenwege ================= */
+const chainVon = (n, d, g, u = '') => `${g}${u} ${oY(':' + d)} → ${g / d}${u} ${oR('·' + n)} → <b>${g / d * n}${u}</b>`;
+const chainSind = (n, d, t, u = '') => `${t}${u} ${oR(':' + n)} → ${t / n}${u} ${oY('·' + d)} → <b>${t / n * d}${u}</b>`;
+const toMixedWay = (n, d) => `${n} : ${d} = ${Math.floor(n / d)} Rest ${n % d} → ${nice(n, d)}`;
+const toImpWay = (w, n, d) => `${w} · ${d} + ${n} = ${w * d + n} → ${fr(w * d + n, d)}`;
+
+/* ================= Insel 1: Bruchteile erkennen ================= */
+const I1 = [
+ () => { const t = ri(0, 3);
+   if (t <= 1) { const n = ri(2, 8), k = ri(1, n - 1), f = t ? circ(n, k) : grid(1, n, [...Array(k).keys()], 48);
+     return T('Welcher Teil ist gefärbt? Schreibe als Bruch.', pFrac(`<div class="fig">${f}</div>`, k, n,
+       `Zähle zuerst <b>alle</b> Teile (Nenner, unten). Dann zähle die gefärbten Teile (Zähler, oben).`, `${n} Teile, davon ${k} gefärbt → ${fr(k, n)}`)); }
+   if (t === 2) { const d = ri(2, 12), n = ri(1, d - 1), q = Math.random() < .5;
+     return T(`Wie heißt der <b>${q ? 'Zähler' : 'Nenner'}</b> von ${fr(n, d)}?`, pNum('', q ? n : d,
+       `Der Zähler steht <b>oben</b>, der Nenner steht <b>unten</b>.`, `Zähler ${n} (oben), Nenner ${d} (unten).`)); }
+   const d = ri(3, 12), n = ri(1, d - 1);
+   return T(`Schreibe den Bruch mit dem Zähler <b>${n}</b> und dem Nenner <b>${d}</b>.`, pFrac('', n, d, 'Zähler nach oben, Nenner nach unten.', `${fr(n, d)}`, true)); },
+ () => { const t = ri(0, 2);
+   if (t === 0) { const r = ri(2, 3), c = ri(3, 5), n = r * c, k = ri(2, n - 2), not = Math.random() < .5;
+     return T(`Welcher Teil ist <b>${not ? 'nicht ' : ''}gefärbt</b>? Schreibe als Bruch.`, pFrac(`<div class="fig">${grid(r, c, randSet(n, k))}</div>`, not ? n - k : k, n,
+       `Es sind ${r} · ${c} Kästchen. ${not ? 'Zähle die <b>weißen</b> Kästchen.' : 'Zähle die gefärbten Kästchen.'}`,
+       `${n} Kästchen, ${k} gefärbt${not ? `, also ${n} − ${k} = ${n - k} weiß → ${fr(n - k, n)}` : ` → ${fr(k, n)}`}`)); }
+   if (t === 1) { const n = pick([5, 6, 8]), k = ri(1, n - 1);
+     return T(`Welcher Teil ist gefärbt? Welcher Teil ist <b>nicht</b> gefärbt?`, pFrac(`<div class="fig">${circ(n, k)}</div><div style="font-size:22px">Gib den <b>nicht</b> gefärbten Teil an:</div>`, n - k, n,
+       `Alle ${n} Teile sind das Ganze. Ziehe die gefärbten ab.`, `${n} − ${k} = ${n - k} weiße Teile → ${fr(n - k, n)}`)); }
+   const r = ri(2, 3), c = ri(3, 4), n = r * c, k = ri(1, n - 1);
+   return T(`Färbe ${fr(k, n)} der Kästchen. Tippe die Kästchen an.`, pColor('', r, c, k, `Der Nenner ${n} sagt: ${n} Kästchen sind das Ganze. Färbe so viele, wie der Zähler sagt.`, `Färbe genau ${k} Kästchen.`)); },
+ () => { const t = ri(0, 1);
+   if (t === 0) { const [r, c] = pick([[4, 6], [3, 5], [4, 5], [3, 6], [5, 5]]), n = r * c, k = ri(3, n - 3);
+     return T('Welcher Teil ist gefärbt? Schreibe als Bruch.', pFrac(`<div class="fig">${grid(r, c, randSet(n, k), 34)}</div>`, k, n,
+       `Rechne zuerst: ${r} Reihen · ${c} Kästchen = alle Kästchen. Dann zähle die gefärbten.`, `${r} · ${c} = ${n} Kästchen, ${k} gefärbt → ${fr(k, n)}`)); }
+   const [r, c] = pick([[3, 4], [2, 6], [4, 4], [3, 5], [2, 5]]), n = r * c, d = pick(divs(n, 2, n - 1).filter(x => x < n)), z = ri(1, d - 1), k = n / d * z;
+   return T(`Färbe ${fr(z, d)} von diesen ${n} Kästchen.`, pColor('', r, c, k,
+     `Berechne zuerst ${fr(z, d)} von ${n}: erst ${n} : ${d}, dann mal ${z}.`, `${chainVon(z, d, n)} → färbe ${k} Kästchen.`)); }
+];
+
+/* ================= Insel 2: von ================= */
+const UNITS = [['1 h', 60, 'min'], ['1 kg', 1000, 'g'], ['1 m', 100, 'cm'], ['1 km', 1000, 'm'], ['1 Tag', 24, 'h'], ['1 €', 100, 'ct'], ['1 Jahr', 12, 'Monate'], ['2 h', 120, 'min'], ['3 kg', 3000, 'g'], ['5 €', 500, 'ct'], ['2 m', 200, 'cm'], ['2 km', 2000, 'm']];
+const conv = (w, a, u) => `${w} = ${a} ${u}`;
+const I2 = [
+ () => { const d = ri(2, 10), m = ri(2, 12), g = d * m;
+   return T(`Berechne ${fr(1, d)} von ${g}.`, pNum('', m, `Bei Zähler 1 reicht ein Schritt: Teile durch den Nenner ${d}.`, `${g} : ${d} = <b>${m}</b>`)); },
+ () => { const d = ri(3, 10), n = ri(2, d - 1), m = ri(2, 12), g = d * m;
+   return T(`Berechne ${fr(n, d)} von ${g} mit dem Pfeilschema.`, { kind: 'input',
+     html: `<div class="chain">${g} <span class="arr"><span class="opb y">:${S('a')}</span></span> ${S('b')} <span class="arr"><span class="opb r">·${S('c')}</span></span> ${S('r')}</div>`,
+     check: v => int(v.a) === d && int(v.b) === m && int(v.c) === n && int(v.r) === m * n, ans: { a: d + '', b: m + '', c: n + '', r: m * n + '' },
+     hint: `Erst <b>durch den Nenner</b> teilen (gelb), dann <b>mal den Zähler</b> (rot).`, sol: chainVon(n, d, g) }); },
+ () => { const [w, a, u] = pick(UNITS), d = pick(divs(a, 2, 10)), n = d > 2 ? ri(2, d - 1) : 1;
+   return T(`Berechne ${fr(n, d)} von ${w}. Rechne in <b>${u}</b>.`, pNum('', a / d * n,
+     `Rechne zuerst um: ${conv(w, a, u)}. Dann: erst durch ${d}, dann mal ${n}.`, `${conv(w, a, u)} &nbsp; ${chainVon(n, d, a, ' ' + u)}`, u)); }
+];
+
+/* ================= Insel 3: sind ================= */
+const I3 = [
+ () => { const d = ri(2, 10), t = ri(2, 15);
+   return T(`${fr(1, d)} sind ${t}. Wie viel ist das Ganze?`, pNum('', t * d, `Ein Teil ist ${t}. Das Ganze hat ${d} Teile: mal den Nenner.`, `${t} · ${d} = <b>${t * d}</b> &nbsp; Probe: ${t * d} : ${d} = ${t} ✓`)); },
+ () => { const d = ri(3, 10), n = ri(2, d - 1), m = ri(2, 12), t = n * m;
+   return T(`${fr(n, d)} sind ${t}. Berechne das Ganze mit dem Pfeilschema.`, { kind: 'input',
+     html: `<div class="chain">${t} <span class="arr"><span class="opb r">:${S('a')}</span></span> ${S('b')} <span class="arr"><span class="opb y">·${S('c')}</span></span> ${S('r')}</div>`,
+     check: v => int(v.a) === n && int(v.b) === m && int(v.c) === d && int(v.r) === m * d, ans: { a: n + '', b: m + '', c: d + '', r: m * d + '' },
+     hint: `Erst <b>durch den Zähler</b> teilen (rot), dann <b>mal den Nenner</b> (gelb).`, sol: chainSind(n, d, t) }); },
+ () => { const [w, a, u] = pick(UNITS), d = pick(divs(a, 2, 10)), n = d > 2 ? ri(2, d - 1) : 1, t = a / d * n;
+   return T(`${fr(n, d)} sind ${t} ${u}. Wie viel ist das Ganze (in ${u})?`, pNum('', a,
+     `Erst durch den Zähler ${n}, dann mal den Nenner ${d}.`, `${chainSind(n, d, t, ' ' + u)} = ${w} &nbsp; Probe: ${a} : ${d} · ${n} = ${t} ✓`, u)); }
+];
+
+/* ================= Insel 4: Sachaufgaben ================= */
+const VON = [
+ [(f, G) => `Tim hat ${G} Sticker. Er verschenkt ${f} davon. Wie viele Sticker verschenkt er?`, 'Sticker', 'Wie viele Sticker behält er?'],
+ [(f, G) => `In der Klasse 6b sind ${G} Kinder. ${f} der Kinder fahren mit dem Bus. Wie viele Kinder fahren mit dem Bus?`, 'Kinder', 'Wie viele Kinder fahren nicht mit dem Bus?'],
+ [(f, G) => `Ein Wanderweg ist ${G} km lang. ${f} davon führen durch den Wald. Wie viele km sind das?`, 'km', 'Wie viele km führen nicht durch den Wald?'],
+ [(f, G) => `In einer Tüte sind ${G} Gummibärchen. ${f} davon sind rot. Wie viele sind rot?`, 'Stück', 'Wie viele sind nicht rot?'],
+ [(f, G) => `Ein Buch hat ${G} Seiten. Lena hat ${f} davon gelesen. Wie viele Seiten hat sie gelesen?`, 'Seiten', 'Wie viele Seiten muss sie noch lesen?'],
+ [(f, G) => `Ein Fahrrad kostet ${G} €. Opa bezahlt ${f} des Preises. Wie viel bezahlt Opa?`, '€', 'Wie viel muss Jonas selbst bezahlen?']];
+const SIND = [
+ [(f, t) => `${f} der Kinder einer Klasse spielen Fußball. Das sind ${t} Kinder. Wie viele Kinder sind in der Klasse?`, 'Kinder', 'Wie viele Kinder spielen nicht Fußball?'],
+ [(f, t) => `Mia hat ${f} ihres Taschengeldes ausgegeben. Das sind ${t} €. Wie viel Taschengeld hatte sie?`, '€', 'Wie viel Geld hat sie noch?'],
+ [(f, t) => `Ein Tank ist zu ${f} gefüllt. Das sind ${t} Liter. Wie viele Liter passen in den vollen Tank?`, 'Liter', 'Wie viele Liter fehlen noch bis voll?'],
+ [(f, t) => `Jonas hat ${f} eines Puzzles gelegt. Das sind ${t} Teile. Wie viele Teile hat das Puzzle?`, 'Teile', 'Wie viele Teile fehlen noch?'],
+ [(f, t) => `Die Klasse ist ${f} der Strecke gewandert. Das sind ${t} km. Wie lang ist die ganze Strecke?`, 'km', 'Wie viele km fehlen noch?'],
+ [(f, t) => `Lena hat ${f} ihres Buches gelesen. Das sind ${t} Seiten. Wie viele Seiten hat das Buch?`, 'Seiten', 'Wie viele Seiten fehlen noch?']];
+const decide = isVon => pChoice('<div style="font-size:22px;margin-top:8px"><b>Schritt 1:</b> Was ist gesucht?</div>', ['Bruchteil („von“)', 'Ganzes („sind“)'], isVon ? 0 : 1,
+  'Signalwörter: „… <b>von</b> 24 …“ oder „… <b>der</b> Kinder …“ und das Ganze ist bekannt → Bruchteil gesucht. „Das <b>sind</b> 15 €“ → ein Teil ist bekannt, das Ganze gesucht.',
+  isVon ? 'Das Ganze ist bekannt, ein Bruchteil ist gesucht → <b>von</b>.' : 'Ein Bruchteil ist bekannt („Das sind …“), das Ganze ist gesucht → <b>sind</b>.');
+function sach(level) {
+  const isVon = Math.random() < .5, d = ri(2, 8), n = level === 0 ? 1 : (d > 2 ? ri(2, d - 1) : 1), m = ri(2, 12), f = fr(n, d);
+  if (isVon) { const [txt, u, q2] = pick(VON), G = d * m, part = m * n;
+    const ph = [decide(true), pNum('<div style="font-size:22px"><b>Schritt 2:</b> Rechne.</div>', part, `Berechne ${f} von ${G}: erst durch ${d}, dann mal ${n}.`, chainVon(n, d, G), u)];
+    if (level === 2) ph.push(pNum(`<div style="font-size:22px"><b>Schritt 3:</b> ${q2}</div>`, G - part, `Ziehe den Bruchteil vom Ganzen ab: ${G} − ${part}.`, `${G} − ${part} = <b>${G - part}</b>`, u));
+    return T(txt(f, G), ...ph); }
+  const [txt, u, q2] = pick(SIND), t = n * m, G = m * d;
+  const ph = [decide(false), pNum('<div style="font-size:22px"><b>Schritt 2:</b> Rechne.</div>', G, `Berechne das Ganze: erst durch den Zähler ${n}, dann mal den Nenner ${d}.`, chainSind(n, d, t), u)];
+  if (level === 2) ph.push(pNum(`<div style="font-size:22px"><b>Schritt 3:</b> ${q2}</div>`, G - t, `Ganzes minus Bruchteil: ${G} − ${t}.`, `${G} − ${t} = <b>${G - t}</b>`, u));
+  return T(txt(f, t), ...ph);
+}
+const I4 = [() => sach(0), () => sach(1), () => sach(2)];
+
+/* ================= Insel 5: unecht / gemischt ================= */
+function mixTask(dLo, dHi, wHi) {
+  const d = ri(dLo, dHi), w = ri(1, wHi), r = ri(1, d - 1), N = w * d + r;
+  if (Math.random() < .5) return T(`Schreibe ${fr(N, d)} als gemischte Zahl.`, pMixed('', N, d, `Rechne ${N} : ${d}. Das Ergebnis sind die Ganzen, der <b>Rest</b> ist der neue Zähler.`, toMixedWay(N, d)));
+  return T(`Schreibe ${mx(w, r, d)} als unechten Bruch.`, pFrac('', N, d, `Ganze · Nenner + Zähler = neuer Zähler. Der Nenner bleibt ${d}.`, toImpWay(w, r, d), true));
+}
+const I5 = [
+ () => { if (Math.random() < .35) { const d = ri(2, 9); let n = ri(1, 2 * d); if (n === d) n++; const un = n > d;
+     return T(`Ist ${fr(n, d)} ein echter oder ein unechter Bruch?`, pChoice('', ['echt', 'unecht'], un ? 1 : 0, 'Echt: Zähler <b>kleiner</b> als Nenner. Unecht: Zähler <b>größer</b> als Nenner.', `${n} ${un ? '>' : '<'} ${d} → ${un ? 'unecht' : 'echt'}`)); }
+   return mixTask(2, 4, 3); },
+ () => mixTask(3, 10, 9),
+ () => { const t = ri(0, 2);
+   if (t === 0) { const d = ri(2, 10), k = ri(2, 9);
+     return T(`Schreibe ${fr(d * k, d)} als natürliche Zahl.`, pNum('', k, `Rechne ${d * k} : ${d}. Es bleibt kein Rest.`, `${d * k} : ${d} = <b>${k}</b>`)); }
+   if (t === 1) { const d = ri(3, 9), w = ri(1, 6), r = ri(1, d - 1), N = w * d + r, ok = Math.random() < .5;
+     if (Math.random() < .5) { const wr = ok ? [w, r] : pick([[w - 1 > 0 ? w - 1 : w + 1, r], [w, r === d - 1 ? r - 1 : r + 1]]);
+       return T(`Ben rechnet: ${fr(N, d)} = ${mx(wr[0], wr[1], d)}. Stimmt das?`, pChoice('', ['Stimmt', 'Stimmt nicht'], ok ? 0 : 1, `Rechne selbst: ${N} : ${d} = ? Rest ?`, `${toMixedWay(N, d)} → Ben hat ${ok ? 'recht' : 'sich verrechnet'}.`)); }
+     const wrong = w + r;
+     return T(`Lea rechnet: ${mx(w, r, d)} = ${fr(ok ? N : wrong, d)}. Stimmt das?`, pChoice('', ['Stimmt', 'Stimmt nicht'], ok || wrong === N ? 0 : 1, `Rechne selbst: Ganze · Nenner + Zähler.`, `${toImpWay(w, r, d)}`)); }
+   const d = ri(3, 8); let a = ri(d + 1, 5 * d); while ((a + 1) % d === 0) a++;
+   return T(`Welche gemischte Zahl liegt genau zwischen ${fr(a, d)} und ${fr(a + 2, d)}?`, pMixed('', a + 1, d, `Zwischen ${a} und ${a + 2} ${d}teln liegt ${a + 1}. Wandle ${fr(a + 1, d)} um.`, toMixedWay(a + 1, d))); }
+];
+
+/* ================= Insel 6: Zahlenstrahl ================= */
+const I6 = [
+ () => { const d = pick([2, 3, 4, 5, 6, 8, 10]), k = ri(1, d - 1);
+   return T('Welcher Bruch gehört zum Pfeil?', pFrac(numberline(1, d, { arrow: k }), k, d, `Zähle, in wie viele gleiche Abschnitte die Strecke von 0 bis 1 geteilt ist. Das ist der Nenner.`, `${d} Abschnitte, der Pfeil steht beim ${k}. Strich → ${fr(k, d)}`)); },
+ () => { const max = pick([1, 2]), d = pick([3, 4, 5, 6, 8]); let k = ri(1, max * d - 1); if (k % d === 0) k++;
+   if (Math.random() < .5) return T(`Tippe auf die Stelle von ${fr(k, d)}.`, pTap('', max, d, k, `Von 0 bis 1 sind ${d} Abschnitte. Zähle ${k} Abschnitte ab 0.`, `${fr(k, d)} ist der ${k}. Strich ab 0${k > d ? ` (= ${nice(k, d)})` : ''}.`));
+   return T('Welcher Bruch gehört zum Pfeil? (Unechte Brüche sind erlaubt.)', pFrac(numberline(max, d, { arrow: k }), k, d, `Zähle die Abschnitte von 0 bis 1 (Nenner). Zähle dann alle Abschnitte bis zum Pfeil.`, `${k} Abschnitte à ${fr(1, d)} → ${fr(k, d)}${k > d ? ' = ' + nice(k, d) : ''}`)); },
+ () => { const d = pick([2, 3, 4, 5]); let k = ri(d + 1, 3 * d - 1); if (k % d === 0) k++;
+   if (Math.random() < .5) return T('Welche gemischte Zahl gehört zum Pfeil?', pMixed(numberline(3, d, { arrow: k }), k, d, `Wie viele Ganze liegen links vom Pfeil? Wie viele ${d}tel kommen noch dazu?`, `${Math.floor(k / d)} Ganze und ${k % d} Abschnitte → ${nice(k, d)}`));
+   return T(`Tippe auf die Stelle von ${nice(k, d)}.`, pTap('', 3, d, k, `Gehe zuerst zur ${Math.floor(k / d)}. Zähle dann ${k % d} kleine Abschnitte weiter.`, `${nice(k, d)} = ${fr(k, d)}: ${Math.floor(k / d)} Ganze und ${k % d} Abschnitte.`)); }
+];
+
+/* ================= Insel 7: vergleichen ================= */
+const sym = (a, b) => a < b ? 0 : a > b ? 1 : 2;
+const SY = ['&lt;', '&gt;', '='];
+const cmpPhase = (a, b, c, d, hint, sol) => pChoice(`<div style="font-size:30px;margin:10px 0">${fr(a, b)} &nbsp;☐&nbsp; ${fr(c, d)}</div>`, ['<', '>', '='], sym(a * d, c * b), hint, sol, true);
+const I7 = [
+ () => { if (Math.random() < .5) { const d = ri(3, 12); let a = ri(1, d - 1), c = ri(1, d - 1); if (a === c) c = c === 1 ? 2 : c - 1;
+     return T('Setze &lt;, &gt; oder = ein.', cmpPhase(a, d, c, d, 'Gleicher Nenner: Vergleiche die Zähler.', `Gleicher Nenner ${d}: ${a} ${SY[sym(a, c)]} ${c} → ${fr(a, d)} ${SY[sym(a, c)]} ${fr(c, d)}`)); }
+   const a = ri(1, 4); let b = ri(a + 1, 10), d = ri(a + 1, 10); if (b === d) d = d === 10 ? 9 : d + 1;
+   return T('Setze &lt;, &gt; oder = ein.', cmpPhase(a, b, a, d, 'Gleicher Zähler: Der <b>kleinere</b> Nenner gibt die <b>größeren</b> Stücke.', `Gleicher Zähler: ${b}tel sind ${b < d ? 'größer' : 'kleiner'} als ${d}tel → ${fr(a, b)} ${SY[sym(d, b)]} ${fr(a, d)}`)); },
+ () => { let a, b, c, d;
+   if (Math.random() < .25) { b = ri(2, 6); a = ri(1, b - 1); const f = ri(2, 3); c = a * f; d = b * f; }
+   else { do { b = ri(2, 12); d = ri(2, 12); a = ri(1, b - 1); c = ri(1, d - 1); } while (b === d || a * d === c * b); }
+   if (Math.random() < .5) [a, b, c, d] = [c, d, a, b];
+   return T('Vergleiche über Kreuz. Setze &lt;, &gt; oder = ein.', cmpPhase(a, b, c, d, `Über Kreuz: ${a} · ${d} und ${c} · ${b}. Das größere Produkt gehört zum größeren Bruch.`,
+     `${a} · ${d} = ${a * d}, &nbsp;${c} · ${b} = ${c * b} → ${a * d} ${SY[sym(a * d, c * b)]} ${c * b} → ${fr(a, b)} ${SY[sym(a * d, c * b)]} ${fr(c, d)}`)); },
+ () => { if (Math.random() < .3) { const d = ri(2, 6), w = ri(1, 4), r = ri(1, d - 1); const N = w * d + r + pick([-1, 0, 1]);
+     return T('Setze &lt;, &gt; oder = ein.', pChoice(`<div style="font-size:30px;margin:10px 0">${mx(w, r, d)} &nbsp;☐&nbsp; ${fr(N, d)}</div>`, ['<', '>', '='], sym(w * d + r, N),
+       'Wandle die gemischte Zahl zuerst in einen unechten Bruch um.', `${toImpWay(w, r, d)} → ${fr(w * d + r, d)} ${SY[sym(w * d + r, N)]} ${fr(N, d)}`, true)); }
+   const pool = []; [2, 3, 4, 5, 6, 8, 10, 12].forEach(d => { for (let n = 1; n < d; n++) pool.push([n, d]); });
+   const chosen = []; const vals = new Set();
+   while (chosen.length < 4) { const [n, d] = pick(pool), v = n / d, key = v.toFixed(5); if (!vals.has(key)) { vals.add(key); chosen.push({ h: fr(n, d), v, n, d }); } }
+   const sorted = chosen.slice().sort((x, y) => x.v - y.v);
+   return T('Ordne die Brüche der Größe nach. Tippe den kleinsten zuerst an.', pOrder('', chosen,
+     'Vergleiche immer zwei Brüche über Kreuz oder mit der Bruchwand. Tipp: Welche sind kleiner als die Hälfte?',
+     sorted.map(x => fr(x.n, x.d)).join(' &lt; '))); }
+];
+
+/* ================= Insel 8: Plus und Minus ================= */
+const I8 = [
+ () => { const d = ri(3, 12), plus = Math.random() < .5; let a = ri(1, d - 2), b = ri(1, d - 1 - a);
+   if (!plus) { const s = a + b; a = s; }
+   const r = plus ? a + b : a - b, sg = plus ? '+' : '−';
+   return T(`Berechne: ${fr(a, d)} ${sg} ${fr(b, d)}`, pFrac('', r, d, 'Gleicher Nenner: Rechne nur mit den Zählern. Der Nenner bleibt.', `${fr(a, d)} ${sg} ${fr(b, d)} = ${fr(a + ' ' + sg + ' ' + b, d)} = <b>${fr(r, d)}</b>`)); },
+ () => { const t = ri(0, 2), d = ri(3, 10);
+   if (t === 0) { const a = ri(2, d - 1), b = ri(d - a + 1, d - 1); if (a + b === d) return I8[1]();
+     return T(`Berechne ${fr(a, d)} + ${fr(b, d)}. Schreibe als gemischte Zahl.`, pMixed('', a + b, d, 'Addiere die Zähler. Ist der Bruch unecht, wandle ihn in eine gemischte Zahl um.', `${fr(a + b, d)} → ${toMixedWay(a + b, d)}`)); }
+   if (t === 1) { const w1 = ri(1, 5), w2 = ri(1, 4), plus = Math.random() < .5; let a = ri(1, d - 2), b = ri(1, d - 1 - a);
+     if (plus) return T(`Berechne: ${mx(w1, a, d)} + ${mx(w2, b, d)}`, pMixed('', (w1 + w2) * d + a + b, d, 'Rechne Ganze plus Ganze und Bruch plus Bruch.', `Ganze: ${w1} + ${w2} = ${w1 + w2}; Brüche: ${fr(a, d)} + ${fr(b, d)} = ${fr(a + b, d)} → ${mx(w1 + w2, a + b, d)}`));
+     const A = a + b, W = w1 + w2; // W A/d − w2 b/d
+     return T(`Berechne: ${mx(W, A, d)} − ${mx(w2, b, d)}`, pMixed('', w1 * d + a, d, 'Rechne Ganze minus Ganze und Bruch minus Bruch.', `Ganze: ${W} − ${w2} = ${w1}; Brüche: ${fr(A, d)} − ${fr(b, d)} = ${fr(a, d)} → ${mx(w1, a, d)}`)); }
+   const w = ri(1, 4), a = ri(1, d - 1);
+   if (w === 1) return T(`Berechne: 1 − ${fr(a, d)}`, pFrac('', d - a, d, `Schreibe 1 als ${fr(d, d)}.`, `1 = ${fr(d, d)} → ${fr(d, d)} − ${fr(a, d)} = <b>${fr(d - a, d)}</b>`));
+   return T(`Berechne: ${w} − ${fr(a, d)}`, pMixed('', w * d - a, d, `Schreibe ${w} als ${mx(w - 1, d, d)}.`, `${w} = ${mx(w - 1, d, d)} → ${mx(w - 1, d, d)} − ${fr(a, d)} = ${mx(w - 1, d - a, d)}`)); },
+ () => { const t = ri(0, 2), d = ri(3, 10);
+   if (t === 0) { const w1 = ri(1, 5), w2 = ri(1, 4), a = ri(2, d - 1), b = ri(d - a + 1, d - 1); if (a + b === d) return I8[2]();
+     const s = a + b; return T(`Berechne: ${mx(w1, a, d)} + ${mx(w2, b, d)}`, pMixed('', (w1 + w2) * d + s, d, 'Ganze und Brüche getrennt addieren. Wird der Bruch unecht, gibt es ein Ganzes mehr.',
+       `${w1 + w2} + ${fr(s, d)} = ${w1 + w2} + ${mx(1, s - d, d)} = <b>${mx(w1 + w2 + 1, s - d, d)}</b>`)); }
+   if (t === 1) { const w1 = ri(3, 7), w2 = ri(1, w1 - 2), a = ri(1, d - 2), b = ri(a + 1, d - 1);
+     const R = (w1 * d + a) - (w2 * d + b);
+     return T(`Berechne: ${mx(w1, a, d)} − ${mx(w2, b, d)}`, pMixed('', R, d, `${fr(a, d)} − ${fr(b, d)} geht nicht. Wandle ein Ganzes um: ${mx(w1, a, d)} = ${mx(w1 - 1, a + d, d)}.`,
+       `${mx(w1 - 1, a + d, d)} − ${mx(w2, b, d)} = <b>${mx(w1 - 1 - w2, a + d - b, d)}</b>`)); }
+   const a = ri(1, d - 2), r = ri(a + 1, d - 1), plus = Math.random() < .5;
+   if (plus) return T(`Welcher Bruch fehlt? &nbsp; ${fr(a, d)} + ☐ = ${fr(r, d)}`, pFrac('', r - a, d, 'Rechne rückwärts: Ergebnis minus bekannter Bruch.', `${fr(r, d)} − ${fr(a, d)} = <b>${fr(r - a, d)}</b>`));
+   return T(`Welcher Bruch fehlt? &nbsp; ☐ − ${fr(a, d)} = ${fr(r - a, d)}`, pFrac('', r, d, 'Rechne rückwärts: Ergebnis plus abgezogener Bruch.', `${fr(r - a, d)} + ${fr(a, d)} = <b>${fr(r, d)}</b>`)); }
+];
+
+/* ================= Profi-Atoll: verschiedene Nenner ================= */
+function prof(f, terms) {
+  const d = f[0], D = d * f[1];
+  if (terms === 2) { let a = ri(1, d - 1), b = ri(1, D - 1); const plus = Math.random() < .5; let A = a * f[1];
+    if (plus) { while (A + b > D) { b = ri(1, D - 1); } }
+    else if (A <= b) { b = ri(1, Math.max(1, A - 1)); if (A <= b) return prof(f, terms); }
+    const r = plus ? A + b : A - b, sg = plus ? '+' : '−';
+    return T(`Berechne: ${fr(a, d)} ${sg} ${fr(b, D)}`, pFrac('', r, D, `Schreibe ${fr(a, d)} mit dem Nenner ${D} (Bruchwand!).`, `${fr(a, d)} = ${fr(A, D)} → ${fr(A, D)} ${sg} ${fr(b, D)} = <b>${fr(r, D)}</b>`)); }
+  return null;
+}
+function prof3() { const b = pick([2, 3]), D = 4 * b, c = ri(1, D - 7);
+  return T(`Berechne: ${fr(1, b)} + ${fr(1, 2 * b)} + ${fr(c, D)}`, pFrac('', 6 + c, D, `Schreibe alle Brüche mit dem Nenner ${D} (Bruchwand!).`,
+    `${fr(1, b)} = ${fr(4, D)}, ${fr(1, 2 * b)} = ${fr(2, D)} → ${fr(4, D)} + ${fr(2, D)} + ${fr(c, D)} = <b>${fr(6 + c, D)}</b>`)); }
+const IP = [() => prof([pick([2, 3, 4]), 2], 2), () => prof([pick([2, 3, 4, 5]), pick([2, 3])], 2), () => Math.random() < .5 ? prof([pick([2, 3]), 4], 2) : prof3()];
+
+/* ================= Inseln ================= */
+const ISL = [
+ { name: 'Pizza-Insel', topic: 'Zähler, Nenner und Bruchteile erkennen', x: 150, y: 165, ic: 'pizza', gens: I1,
+   merk: `Der <b>Nenner</b> (unten) sagt, in wie viele gleich große Teile das Ganze geteilt ist. Der <b>Zähler</b> (oben) sagt, wie viele Teile gemeint sind.` },
+ { name: 'Kokos-Bucht', topic: 'Den Bruchteil berechnen („von“)', x: 410, y: 120, ic: 'palm', gens: I2,
+   merk: `Ganzes ${oY(':Nenner')} → ein Teil ${oR('·Zähler')} → Bruchteil. Beispiel: ${fr(2, 3)} von 18: 18 ${oY(':3')} → 6 ${oR('·2')} → 12` },
+ { name: 'Schatz-Riff', topic: 'Das Ganze berechnen („sind“)', x: 675, y: 150, ic: 'chest', gens: I3,
+   merk: `Bruchteil ${oR(':Zähler')} → ein Teil ${oY('·Nenner')} → Ganzes. Beispiel: ${fr(2, 5)} sind 12: 12 ${oR(':2')} → 6 ${oY('·5')} → 30` },
+ { name: 'Hafen-Markt', topic: 'Sachaufgaben: „von“ oder „sind“?', x: 880, y: 300, ic: 'anchor', gens: I4,
+   merk: `„… <b>von</b> 20 Äpfeln“, „… <b>der</b> 20 Äpfel“ → Bruchteil gesucht. „Das <b>sind</b> 12 Äpfel“ → das Ganze gesucht.` },
+ { name: 'Vulkan-Insel', topic: 'Unechte Brüche und gemischte Zahlen', x: 640, y: 420, ic: 'volcano', gens: I5,
+   merk: `${fr(13, 5)}: 13 : 5 = 2 Rest 3 → ${mx(2, 3, 5)}. &nbsp; ${mx(3, 1, 4)}: 3 · 4 + 1 = 13 → ${fr(13, 4)}` },
+ { name: 'Brücken-Insel', topic: 'Strecken und Zahlenstrahl', x: 395, y: 345, ic: 'bridge', gens: I6,
+   merk: `Zähle die Abschnitte zwischen 0 und 1: Das ist der Nenner. Dann zähle bis zur gesuchten Stelle: Das ist der Zähler.` },
+ { name: 'Waagen-Wald', topic: 'Brüche vergleichen', x: 150, y: 445, ic: 'scale', gens: I7,
+   merk: `Gleicher Nenner: Zähler vergleichen. Gleicher Zähler: kleinerer Nenner = größere Stücke. Sonst über Kreuz: ${fr(2, 3)} ☐ ${fr(3, 4)} → 2 · 4 = 8 &lt; 9 = 3 · 3 → ${fr(2, 3)} &lt; ${fr(3, 4)}` },
+ { name: 'Plus-Lagune', topic: 'Plus und Minus bei gleichem Nenner', x: 400, y: 545, ic: 'plus', gens: I8,
+   merk: `Gleicher Nenner: nur die Zähler rechnen, der Nenner bleibt. ${fr(1, 5)} + ${fr(3, 5)} = ${fr(4, 5)}. Gemischte Zahlen: Ganze und Brüche getrennt.` },
+ { name: 'Profi-Atoll', topic: 'Profi: verschiedene Nenner', x: 850, y: 535, ic: 'star', gens: IP, profi: true,
+   merk: `Bringe die Brüche mit der Bruchwand auf den gleichen Nenner: ${fr(1, 2)} + ${fr(1, 4)} = ${fr(2, 4)} + ${fr(1, 4)} = ${fr(3, 4)}` }
+];
+const PROFI_NEED = 40, NTASK = 6, LKPW = 'elly';
+const LVN = ['leichter', 'normal', 'schwieriger'], LVC = ['l', 'n2', 's'];
+
+/* ================= Zustand ================= */
+let P = store.get('bi_prog', null);
+if (!P || !Array.isArray(P.s) || P.s.length !== 27) P = { s: Array(27).fill(0), best: 0 };
+let LOCK = store.get('bi_lock', []);
+let streak = 0, boatPos = { x: 520, y: 260 };
+const save = () => store.set('bi_prog', P);
+const st = (i, l) => P.s[i * 3 + l];
+const mainStars = () => P.s.slice(0, 24).reduce((a, b) => a + b, 0);
+const islStars = i => P.s[i * 3] + P.s[i * 3 + 1] + P.s[i * 3 + 2];
+
+/* ================= Karte zeichnen ================= */
+const ICON = {
+ pizza: `<path d="M-16 -12 L16 -12 L0 18 Z" fill="#ffd166" stroke="#14212b" stroke-width="2.5" stroke-linejoin="round"/><path d="M-18 -14 Q0 -22 18 -14" fill="none" stroke="#c97b2a" stroke-width="6" stroke-linecap="round"/><circle cx="-4" cy="-4" r="3" fill="#d93a2f"/><circle cx="5" cy="1" r="3" fill="#d93a2f"/><circle cx="0" cy="8" r="2.5" fill="#d93a2f"/>`,
+ palm: `<path d="M0 18 Q3 2 0 -10" stroke="#8a5a2b" stroke-width="5" fill="none"/><path d="M0 -10 Q-14 -18 -22 -8 M0 -10 Q14 -18 22 -8 M0 -10 Q-6 -24 -16 -22 M0 -10 Q6 -24 16 -22" stroke="#2f9e57" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="-3" cy="-7" r="3.5" fill="#6b3f1d"/><circle cx="3" cy="-6" r="3.5" fill="#6b3f1d"/>`,
+ chest: `<rect x="-18" y="-6" width="36" height="22" rx="3" fill="#b5651d" stroke="#14212b" stroke-width="2.5"/><path d="M-18 -6 Q0 -22 18 -6 Z" fill="#d4892f" stroke="#14212b" stroke-width="2.5"/><rect x="-4" y="-4" width="8" height="10" fill="#ffcc29" stroke="#14212b" stroke-width="2"/>`,
+ anchor: `<circle cx="0" cy="-14" r="5" fill="none" stroke="#14212b" stroke-width="4"/><path d="M0 -9 V16 M-10 -2 H10 M-16 6 Q-14 18 0 16 Q14 18 16 6" fill="none" stroke="#14212b" stroke-width="4" stroke-linecap="round"/>`,
+ volcano: `<path d="M-22 16 L-7 -10 L7 -10 L22 16 Z" fill="#8d6e63" stroke="#14212b" stroke-width="2.5" stroke-linejoin="round"/><path d="M-7 -10 Q0 -4 7 -10 L4 -2 L-4 -2 Z" fill="#ff7043"/><path d="M-4 -14 Q-8 -22 -2 -24 M4 -14 Q8 -20 3 -26" stroke="#ff7043" stroke-width="3.5" fill="none" stroke-linecap="round"/>`,
+ bridge: `<path d="M-22 4 Q0 -18 22 4" fill="none" stroke="#14212b" stroke-width="4"/><path d="M-24 6 H24" stroke="#8a5a2b" stroke-width="6"/><path d="M-14 6 V-3 M-6 6 V-8 M2 6 V-9 M10 6 V-5 M17 6 V0" stroke="#14212b" stroke-width="2.5"/>`,
+ scale: `<path d="M0 -18 V14 M-12 16 H12" stroke="#14212b" stroke-width="4" stroke-linecap="round"/><path d="M-20 -10 H20" stroke="#14212b" stroke-width="3.5"/><path d="M-26 2 L-20 -10 L-14 2 Z M14 2 L20 -10 L26 2 Z" fill="#ffcc29" stroke="#14212b" stroke-width="2.2" stroke-linejoin="round"/>`,
+ plus: `<circle r="17" fill="#4fc3f7" stroke="#14212b" stroke-width="2.5"/><path d="M-9 0 H9 M0 -9 V9" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`,
+ star: `<path d="M0 -20 L6 -6 L21 -6 L9 3 L13 18 L0 9 L-13 18 L-9 3 L-21 -6 L-6 -6 Z" fill="#ffcc29" stroke="#14212b" stroke-width="2.5" stroke-linejoin="round"/>`
+};
+function drawMap() {
+  const ms = mainStars();
+  let s = `<defs><radialGradient id="sg" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#5cc3ea"/><stop offset="1" stop-color="#0f5f94"/></radialGradient>
+  <pattern id="wv" width="90" height="46" patternUnits="userSpaceOnUse"><path d="M6 26 q10 -8 20 0 t20 0" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="2.4" stroke-linecap="round"/></pattern></defs>
+  <rect width="1000" height="640" fill="url(#sg)"/><rect width="1000" height="640" fill="url(#wv)"/><rect id="seaHit" width="1000" height="640" fill="transparent"/>`;
+  ISL.forEach((I, i) => {
+    const locked = LOCK.includes(i) || (I.profi && ms < PROFI_NEED), n = islStars(i);
+    const sand = I.profi ? '#fde7a6' : '#f7dc9a';
+    s += `<g class="isl" data-i="${i}" transform="translate(${I.x} ${I.y})" opacity="${locked ? .6 : 1}">
+      <ellipse rx="92" ry="44" cy="20" fill="rgba(255,255,255,.25)"/>
+      <g class="body"><path d="M-80 18 C-82 -12 -46 -38 -6 -36 C40 -40 86 -16 80 14 C76 40 34 50 -6 48 C-48 50 -78 40 -80 18 Z" fill="${sand}" stroke="#c9a65a" stroke-width="3"/>
+      <path d="M-56 8 C-52 -14 -24 -28 4 -26 C34 -28 60 -10 54 10 C48 28 20 32 -4 30 C-30 32 -58 24 -56 8 Z" fill="${I.profi ? '#ffe28a' : '#58b86a'}"/>
+      <g transform="translate(0 -2) scale(1.25)">${locked ? `<rect x="-12" y="-4" width="24" height="18" rx="3" fill="#5b6770" stroke="#14212b" stroke-width="2.5"/><path d="M-7 -4 V-10 A7 7 0 0 1 7 -10 V-4" fill="none" stroke="#14212b" stroke-width="3.5"/>` : ICON[I.ic]}</g></g>
+      <rect x="-82" y="56" width="164" height="30" rx="15" fill="#fff" stroke="#14212b" stroke-width="2.5"/>
+      <text class="lbl" y="77" text-anchor="middle">${I.name}</text>
+      <rect x="-30" y="-64" width="60" height="26" rx="13" fill="#14212b"/><text y="-45" text-anchor="middle" fill="#ffcc29" font-family="Fredoka" font-weight="600" font-size="16">★ ${n}/9</text>
+    </g>`;
+  });
+  s += `<g id="boat" style="transform:translate(${boatPos.x}px,${boatPos.y}px)"><path d="M-26 6 L26 6 L18 20 L-18 20 Z" fill="#b5651d" stroke="#14212b" stroke-width="2.5" stroke-linejoin="round"/><path d="M0 4 V-38" stroke="#14212b" stroke-width="3"/><path d="M2 -36 L24 0 L2 0 Z" fill="#fff" stroke="#14212b" stroke-width="2.2" stroke-linejoin="round"/><path d="M-2 -30 L-20 0 L-2 0 Z" fill="#ffcc29" stroke="#14212b" stroke-width="2.2" stroke-linejoin="round"/></g>`;
+  const svg = $('#seasvg'); svg.innerHTML = s;
+  svg.querySelectorAll('.isl').forEach(g => g.onclick = e => { e.stopPropagation(); goIsland(+g.dataset.i); });
+  $('#seaHit').onclick = e => { const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const p = pt.matrixTransform(svg.getScreenCTM().inverse()); moveBoat(p.x, p.y); };
+  $('#starsTotal').textContent = `★ ${ms} / 72` + (P.s.slice(24).some(x => x) ? `  +${islStars(8)} Profi` : '');
+  $('#streakPill').textContent = `Serie: ${streak}  (Rekord ${P.best})`;
+}
+function moveBoat(x, y, cb) { boatPos = { x, y }; const b = $('#boat'); b.style.transform = `translate(${x}px,${y}px)`; if (cb) setTimeout(cb, 1000); }
+function goIsland(i) {
+  const I = ISL[i];
+  if (LOCK.includes(i)) return toast('Diese Insel ist von deiner Lehrkraft gesperrt.');
+  if (I.profi && mainStars() < PROFI_NEED) return toast(`Das Profi-Atoll öffnet sich ab ${PROFI_NEED} Sternen. Du hast ${mainStars()}.`);
+  moveBoat(I.x - 100, I.y + 20, () => islandPanel(i));
+}
+
+/* ================= Modals ================= */
+const modal = html => { $('#mcard').innerHTML = `<button class="x" id="mx" aria-label="Schließen">✕</button>` + html; $('#modal').classList.remove('hidden'); $('#mx').onclick = closeModal; };
+const closeModal = () => $('#modal').classList.add('hidden');
+$('#modal').onclick = e => { if (e.target.id === 'modal') closeModal(); };
+const stars = n => `<span class="stOn">${'★'.repeat(n)}</span><span class="stOff">${'★'.repeat(3 - n)}</span>`;
+function islandPanel(i) {
+  const I = ISL[i];
+  modal(`<h2>${I.name}</h2><div class="sub">${I.topic}</div><div class="merk"><b>So geht’s:</b> ${I.merk}</div>
+   <div class="levels">${[0, 1, 2].map(l => `<button class="lv ${LVC[l]}" data-l="${l}"><div class="n">${LVN[l]}</div><div>${'★'.repeat(l + 1)}</div><div class="st">${stars(st(i, l))}</div></button>`).join('')}</div>
+   <div class="cnt" style="text-align:center;margin-top:10px">Jedes Level hat ${NTASK} Aufgaben. Ohne Fehler gibt es 3 Sterne.</div>`);
+  $('#mcard').querySelectorAll('.lv').forEach(b => b.onclick = () => { closeModal(); startLevel(i, +b.dataset.l); });
+}
+let toastT;
+function toast(t) { const e = $('#toast'); e.innerHTML = t; e.classList.remove('hidden'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.add('hidden'), 2600); }
+
+/* ================= Abzeichen ================= */
+function badges() {
+  const ms = mainStars(), b = [
+    ['★', 'Erster Stern', 'Hol deinen ersten Stern.', P.s.some(x => x > 0)],
+    ['⚑', 'Inselhüpfer', 'Schaffe auf allen 8 Inseln ein Level.', ISL.slice(0, 8).every((I, i) => islStars(i) > 0)],
+    ['24', 'Sternensammler', 'Sammle 24 Sterne.', ms >= 24],
+    ['48', 'Sternenjäger', 'Sammle 48 Sterne.', ms >= 48],
+    ['72', 'Sternenkönig', 'Alle 72 Sterne!', ms >= 72],
+    ['5×', 'Kleine Serie', '5 richtige Antworten hintereinander.', P.best >= 5],
+    ['10×', 'Große Serie', '10 richtig hintereinander.', P.best >= 10],
+    ['20×', 'Mega-Serie', '20 richtig hintereinander.', P.best >= 20],
+    ['P', 'Profi', 'Schaffe ein Level auf dem Profi-Atoll.', islStars(8) > 0]];
+  ISL.slice(0, 8).forEach((I, i) => b.push(['♛', I.name, `Alle 9 Sterne auf der ${I.name}.`, islStars(i) === 9]));
+  return b;
+}
+$('#bBadges').onclick = () => { const b = badges();
+  modal(`<h2>Abzeichen</h2><div class="sub">${b.filter(x => x[3]).length} von ${b.length} gesammelt</div><div class="badges">${b.map(x => `<div class="bd ${x[3] ? '' : 'no'}"><div class="ic">${x[0]}</div><b>${x[1]}</b>${x[2]}</div>`).join('')}</div>`); };
+
+/* ================= Fortschrittscode ================= */
+const AL = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function encode() { let v = 0n; P.s.forEach(x => v = v * 4n + BigInt(x)); v = v * 32n + BigInt(Math.min(P.best, 31));
+  let c = ''; for (let i = 0; i < 12; i++) { c = AL[Number(v % 32n)] + c; v /= 32n; }
+  let sum = 0; [...c].forEach((ch, i) => sum += AL.indexOf(ch) * (i + 1)); c += AL[sum % 32];
+  return c.slice(0, 4) + '-' + c.slice(4, 8) + '-' + c.slice(8); }
+function decode(str) { const c = str.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length !== 13) return null;
+  let sum = 0; for (let i = 0; i < 12; i++) { const k = AL.indexOf(c[i]); if (k < 0) return null; sum += k * (i + 1); } if (AL[sum % 32] !== c[12]) return null;
+  let v = 0n; for (let i = 0; i < 12; i++) v = v * 32n + BigInt(AL.indexOf(c[i]));
+  const best = Number(v % 32n); v /= 32n; const s = Array(27); for (let i = 26; i >= 0; i--) { s[i] = Number(v % 4n); v /= 4n; } return { s, best }; }
+$('#bCode').onclick = () => {
+  modal(`<h2>Fortschrittscode</h2><div class="sub">Schreib dir den Code auf. Damit machst du an einem anderen Gerät weiter.</div>
+   <div class="code">${encode()}</div><div class="row" style="justify-content:flex-start"><button class="bigbtn sec" id="cpy">Code kopieren</button></div>
+   <h3 style="margin:18px 0 6px">Code eingeben</h3><input class="tx" id="cin" placeholder="XXXX-XXXX-XXXXX" autocomplete="off" autocapitalize="characters">
+   <div class="row" style="justify-content:flex-start"><button class="bigbtn" id="cload">Fortschritt laden</button></div><div id="cmsg" class="cnt"></div>`);
+  $('#cpy').onclick = () => { try { navigator.clipboard.writeText(encode()).then(() => toast('Kopiert!'), () => toast('Bitte abschreiben.')); } catch (e) { toast('Bitte abschreiben.'); } };
+  $('#cload').onclick = () => { const r = decode($('#cin').value); if (!r) { $('#cmsg').textContent = 'Dieser Code stimmt nicht. Prüfe die Zeichen.'; return; }
+    P.s = P.s.map((x, i) => Math.max(x, r.s[i])); P.best = Math.max(P.best, r.best); save(); drawMap(); closeModal(); toast('Fortschritt geladen!'); };
+};
+
+/* ================= Lehrkraft ================= */
+$('#bLk').onclick = () => {
+  modal(`<h2>Lehrkraft</h2><div class="sub">Kennwort eingeben, um Inseln zu sperren oder freizugeben.</div>
+   <input class="tx" id="pw" type="password" style="text-transform:none" autocomplete="off"><div class="row" style="justify-content:flex-start"><button class="bigbtn" id="pwok">Öffnen</button></div><div id="pwmsg" class="cnt"></div>`);
+  const go = () => { if ($('#pw').value.trim().toLowerCase() !== LKPW) { $('#pwmsg').textContent = 'Falsches Kennwort.'; return; } lkPanel(); };
+  $('#pwok').onclick = go; $('#pw').onkeydown = e => { if (e.key === 'Enter') go(); };
+};
+function lkPanel() {
+  modal(`<h2>Inseln freigeben</h2><div class="sub">Grün = offen. Die Einstellung gilt auf diesem Gerät.</div>
+   <div class="lklist">${ISL.map((I, i) => `<div class="lkrow"><span><b>${I.name}</b><br><span class="cnt">${I.topic}</span></span><button class="sw ${LOCK.includes(i) ? 'off' : ''}" data-i="${i}" aria-label="${I.name} umschalten"></button></div>`).join('')}</div>
+   <div class="row"><button class="bigbtn sec" id="allOn">Alle öffnen</button><button class="bigbtn sec" id="rst">Fortschritt auf diesem Gerät löschen</button></div>`);
+  $('#mcard').querySelectorAll('.sw').forEach(b => b.onclick = () => { const i = +b.dataset.i; LOCK = LOCK.includes(i) ? LOCK.filter(x => x !== i) : [...LOCK, i]; b.classList.toggle('off'); store.set('bi_lock', LOCK); drawMap(); });
+  $('#allOn').onclick = () => { LOCK = []; store.set('bi_lock', LOCK); drawMap(); lkPanel(); };
+  $('#rst').onclick = () => { $('#rst').textContent = 'Wirklich löschen? Nochmal tippen'; $('#rst').onclick = () => { P = { s: Array(27).fill(0), best: 0 }; save(); drawMap(); toast('Fortschritt gelöscht.'); lkPanel(); }; };
+}
+
+/* ================= Spiel ================= */
+let G = null, sel = null;
+function startLevel(i, l) {
+  const gen = ISL[i].gens[l], tasks = [], seen = new Set();
+  let guard = 0;
+  while (tasks.length < NTASK && guard < 80) { guard++; const t = gen(); const key = t.text + t.phases.map(p => JSON.stringify(p.ans)).join('|'); if (seen.has(key)) continue; seen.add(key); tasks.push(t); }
+  G = { i, l, tasks, t: 0, p: 0, att: 0, mist: 0, ok: Array(tasks.length).fill(null), locked: false };
+  $('#map').classList.add('hidden'); $('#game').classList.remove('hidden');
+  $('#gTitle').textContent = `${ISL[i].name} · ${LVN[l]}`;
+  render();
+}
+function dots() { $('#dots').innerHTML = G.tasks.map((t, k) => `<span class="dot ${G.ok[k] ? 'ok' : ''} ${k === G.t ? 'cur' : ''}"></span>`).join(''); }
+function setStreak() { $('#gStreak').textContent = `Serie: ${streak}`; }
+function render() {
+  const task = G.tasks[G.t], ph = task.phases[G.p];
+  G.att = 0; G.locked = false;
+  $('#tq').innerHTML = task.text;
+  const prev = task.phases.slice(0, G.p).map(x => x.kind === 'choice' ? `<div class="fb ok" style="font-size:17px">✓ ${x.opts[x.correct]}</div>` : '').join('');
+  const tp = $('#tp');
+  tp.innerHTML = prev + ph.html;
+  $('#fb').innerHTML = '';
+  if (ph.kind === 'choice') tp.insertAdjacentHTML('beforeend', `<div class="choices">${ph.opts.map((o, k) => `<button class="ch ${ph.sym ? 'sym' : ''}" data-k="${k}">${o === '<' ? '&lt;' : o === '>' ? '&gt;' : o}</button>`).join('')}</div>`);
+  if (ph.kind === 'custom') { tp.insertAdjacentHTML('beforeend', `<div class="check"><button class="bigbtn" id="cust">Prüfen ✓</button></div>`); ph.mount(tp); $('#cust').onclick = () => submit(ph.read(tp)); }
+  if (ph.kind === 'choice') tp.querySelectorAll('.ch').forEach(b => b.onclick = () => { if (G.locked) return; G.lastBtn = b; submit(+b.dataset.k); });
+  const slots = [...tp.querySelectorAll('.slot')];
+  slots.forEach(s => s.onclick = () => selSlot(s));
+  sel = null; if (slots.length) selSlot(slots[0]);
+  $('#pad').classList.toggle('off', ph.kind !== 'input');
+  dots(); setStreak();
+}
+function selSlot(s) { document.querySelectorAll('.slot.sel').forEach(x => x.classList.remove('sel')); sel = s; s.classList.add('sel'); s.classList.remove('bad'); }
+function nextSlot() { const sl = [...$('#tp').querySelectorAll('.slot')]; if (!sl.length) return; const k = sl.indexOf(sel); selSlot(sl[(k + 1) % sl.length]); }
+function key(k) {
+  if (!G || G.locked) return; const ph = G.tasks[G.t].phases[G.p]; if (ph.kind !== 'input') return;
+  if (k === 'ok') { const v = {}; let empty = false; $('#tp').querySelectorAll('.slot').forEach(s => { v[s.dataset.id] = s.textContent; if (!s.textContent) empty = true; });
+    if (empty) { const e = [...$('#tp').querySelectorAll('.slot')].find(s => !s.textContent); selSlot(e); toast('Fülle zuerst alle Felder aus.'); return; } submit(v); return; }
+  if (!sel) return;
+  if (k === 'del') { sel.textContent = sel.textContent.slice(0, -1); return; }
+  if (k === 'nx') { nextSlot(); return; }
+  if (sel.textContent.length < 4) sel.textContent += k; sel.classList.remove('bad');
+}
+$('#pad').querySelectorAll('button').forEach(b => b.onclick = () => key(b.dataset.k));
+document.addEventListener('keydown', e => { if ($('#game').classList.contains('hidden') || !$('#modal').classList.contains('hidden')) return;
+  if (/^[0-9]$/.test(e.key)) key(e.key); else if (e.key === 'Backspace') key('del'); else if (e.key === 'Tab') { e.preventDefault(); key('nx'); } else if (e.key === 'Enter') key('ok'); });
+
+function submit(ans) {
+  if (G.locked) return;
+  const task = G.tasks[G.t], ph = task.phases[G.p];
+  if (ph.check(ans)) {
+    G.locked = true; streak++; if (streak > P.best) { P.best = streak; save(); }
+    if ([5, 10, 20].includes(streak)) toast(`Serie! ${streak} richtig hintereinander!`);
+    if (G.lastBtn && ph.kind === 'choice') G.lastBtn.classList.add('good');
+    if (G.att === 0 && G.ok[G.t] === null && G.p === task.phases.length - 1) G.ok[G.t] = true;
+    $('#fb').innerHTML = `<div class="fb ok">${pick(['Richtig!', 'Super!', 'Stark!', 'Genau!', 'Klasse!'])} ✓</div>`;
+    setStreak(); setTimeout(advance, 750);
+  } else {
+    G.mist++; streak = 0; G.att++; G.ok[G.t] = false; setStreak();
+    $('#task').classList.remove('shake'); void $('#task').offsetWidth; $('#task').classList.add('shake');
+    if (ph.kind === 'choice' && G.lastBtn) G.lastBtn.classList.add('bad');
+    $('#tp').querySelectorAll('.slot').forEach(s => s.classList.add('bad'));
+    if (G.att === 1) $('#fb').innerHTML = `<div class="fb hint"><span class="lbl">Tipp:</span> ${ph.hint}<br><span class="cnt">Versuch es noch einmal.</span></div>`;
+    else { G.locked = true; $('#pad').classList.add('off');
+      $('#fb').innerHTML = `<div class="fb sol"><span class="lbl">So geht’s:</span> ${ph.sol}</div><div class="row" style="justify-content:flex-start"><button class="bigbtn" id="goon">Weiter ▶</button></div>`;
+      $('#goon').onclick = advance; }
+  }
+}
+function advance() {
+  const task = G.tasks[G.t]; G.lastBtn = null;
+  if (G.p < task.phases.length - 1) { G.p++; render(); return; }
+  if (G.ok[G.t] === null) G.ok[G.t] = true;
+  G.t++; G.p = 0;
+  if (G.t >= G.tasks.length) return endLevel();
+  render();
+}
+function endLevel() {
+  const msBefore = mainStars(), n = G.mist === 0 ? 3 : G.mist <= 2 ? 2 : 1, idx = G.i * 3 + G.l, before = badges().filter(b => b[3]).map(b => b[1]);
+  const improved = n > P.s[idx]; P.s[idx] = Math.max(P.s[idx], n); save();
+  const newB = badges().filter(b => b[3] && !before.includes(b[1]));
+  const msg = n === 3 ? 'Perfekt, ohne Fehler!' : n === 2 ? `Gut gemacht! ${G.mist} Fehler.` : `Geschafft! ${G.mist} Fehler. Übe das Level noch einmal für mehr Sterne.`;
+  modal(`<div class="res"><h2 style="text-align:center">${ISL[G.i].name} · ${LVN[G.l]}</h2><div class="bigstars">${stars(n)}</div>
+    <div style="text-align:center;font-size:19px">${msg}${improved ? '<br><b>Neuer Rekord für dieses Level!</b>' : ''}</div>
+    ${newB.length ? `<div class="merk" style="text-align:center"><b>Neues Abzeichen:</b> ${newB.map(b => b[1]).join(', ')}</div>` : ''}
+    ${msBefore < PROFI_NEED && mainStars() >= PROFI_NEED ? `<div class="merk" style="text-align:center">Das <b>Profi-Atoll</b> ist offen!</div>` : ''}
+    <div class="row"><button class="bigbtn sec" id="again">↺ Nochmal</button>${G.l < 2 ? `<button class="bigbtn sec" id="nextL">Nächstes Level ▶</button>` : ''}<button class="bigbtn" id="toMap">Zur Karte</button></div></div>`);
+  const i = G.i, l = G.l;
+  $('#mx').onclick = () => { closeModal(); backToMap(); };
+  $('#again').onclick = () => { closeModal(); startLevel(i, l); };
+  if ($('#nextL')) $('#nextL').onclick = () => { closeModal(); startLevel(i, l + 1); };
+  $('#toMap').onclick = () => { closeModal(); backToMap(); };
+}
+function backToMap() { G = null; $('#game').classList.add('hidden'); $('#map').classList.remove('hidden'); drawMap(); }
+$('#bBack').onclick = backToMap;
+
+/* ================= Selbsttest (#selbsttest) ================= */
+function selfTest() {
+  const out = []; let fails = 0, count = 0;
+  ISL.forEach((I, i) => I.gens.forEach((g, l) => { for (let r = 0; r < 300; r++) { let t; try { t = g(); } catch (e) { fails++; out.push(`ERR ${i}/${l}: ${e.message}`); continue; }
+    t.phases.forEach(ph => { count++;
+      if (ph.kind === 'input') { const ok = ph.check(ph.ans); if (!ok) { fails++; out.push(`FAIL ${i}/${l}: ${t.text.replace(/<[^>]+>/g, '')} ${JSON.stringify(ph.ans)}`); }
+        for (const v of Object.values(ph.ans)) if (!/^\d+$/.test(v) || +v < 0) { fails++; out.push(`BAD ${i}/${l}: ${t.text.replace(/<[^>]+>/g, '')} ${JSON.stringify(ph.ans)}`); } }
+      else if (!ph.check(ph.ans)) { fails++; out.push(`FAILc ${i}/${l}`); }
+      if (/NaN|undefined|Infinity/.test(t.text + ph.html + ph.sol + ph.hint)) { fails++; out.push(`TXT ${i}/${l}: ${(t.text + ph.sol).replace(/<[^>]+>/g, '')}`); }
+    }); } }));
+  const r = decode(encode()); if (!r || r.s.join() !== P.s.join()) { fails++; out.push('CODE'); }
+  document.body.insertAdjacentHTML('beforeend', `<pre id="testout">TEST phases=${count} fails=${fails}\n${out.slice(0, 40).join('\n')}</pre>`);
+}
+
+drawMap();
+if (location.hash === '#selbsttest') selfTest();
+}
+</script>
+</body>
+</html>
